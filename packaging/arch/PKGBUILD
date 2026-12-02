@@ -1,6 +1,6 @@
 pkgname=repofy
-pkgver=1.0.2
-pkgrel=1
+pkgver=1.0.3
+pkgrel=2
 pkgdesc="Software center for Linux"
 arch=('x86_64')
 url="https://github.com/GKPROEJECT/repofy"
@@ -21,18 +21,40 @@ optdepends=(
 )
 
 makedepends=(
-    'git'
     'rust'
     'nodejs'
     'npm'
     'patchelf'
 )
 
-source=("git+https://github.com/GKPROEJECT/repofy.git#tag=v${pkgver}")
-sha256sums=('SKIP')
+source=()
+sha256sums=()
 
 prepare() {
-    cd "$srcdir/$pkgname"
+    local repo_root
+    local source_dir
+    repo_root="$(realpath "$startdir/../..")"
+    source_dir="$srcdir/$pkgname"
+
+    rm -rf -- "$source_dir"
+    mkdir -p "$source_dir"
+    set -o pipefail
+    (
+        cd "$repo_root"
+        find . -mindepth 1 \
+            \( \
+                -name .git -o \
+                -name node_modules -o \
+                -name target -o \
+                -name dist -o \
+                -path './packaging/arch/pkg' -o \
+                -path './packaging/arch/src' -o \
+                -type f -name '*.pkg.tar.zst' \
+            \) -prune -o -print0 \
+            | tar --no-recursion --null -T - -cf -
+    ) | tar -C "$source_dir" -xf -
+
+    cd "$source_dir"
 
     export CARGO_HOME="$srcdir/cargo"
 }
